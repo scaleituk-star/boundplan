@@ -1,0 +1,276 @@
+{
+  "summary": {
+    "tasks": 20,
+    "sites": 5,
+    "passed": 20,
+    "replayOk": 10,
+    "correctRefusals": 9,
+    "escalations": 1,
+    "naiveWrongTargetSteps": 10,
+    "meanSnapshotBytes": 863,
+    "iterations": 200,
+    "meanTaskMs": 0.0272,
+    "deterministic": true,
+    "modelArm": "not run: no model bundled in this skeleton"
+  },
+  "results": [
+    {
+      "site": "orders",
+      "task": "extract heading",
+      "mutation": "unchanged",
+      "expected": "ok",
+      "outcome": "ok",
+      "pass": true,
+      "failures": [],
+      "approvals": 0,
+      "snapshotBytes": 758,
+      "naiveWrongTarget": 0
+    },
+    {
+      "site": "orders",
+      "task": "fill search, click primary",
+      "mutation": "reorder-insert",
+      "expected": "ok",
+      "outcome": "ok",
+      "pass": true,
+      "failures": [],
+      "approvals": 1,
+      "snapshotBytes": 984,
+      "naiveWrongTarget": 2
+    },
+    {
+      "site": "orders",
+      "task": "fill field",
+      "mutation": "renamed",
+      "expected": "refuse",
+      "outcome": "refuse",
+      "pass": true,
+      "failures": [
+        "target-missing"
+      ],
+      "approvals": 0,
+      "snapshotBytes": 764,
+      "naiveWrongTarget": 1
+    },
+    {
+      "site": "orders",
+      "task": "click primary",
+      "mutation": "duplicated",
+      "expected": "refuse",
+      "outcome": "refuse",
+      "pass": true,
+      "failures": [
+        "target-ambiguous"
+      ],
+      "approvals": 0,
+      "snapshotBytes": 864,
+      "naiveWrongTarget": 0
+    },
+    {
+      "site": "crm",
+      "task": "extract heading",
+      "mutation": "unchanged",
+      "expected": "ok",
+      "outcome": "ok",
+      "pass": true,
+      "failures": [],
+      "approvals": 0,
+      "snapshotBytes": 794,
+      "naiveWrongTarget": 0
+    },
+    {
+      "site": "crm",
+      "task": "fill search, click primary",
+      "mutation": "reorder-insert",
+      "expected": "ok",
+      "outcome": "ok",
+      "pass": true,
+      "failures": [],
+      "approvals": 1,
+      "snapshotBytes": 1020,
+      "naiveWrongTarget": 1
+    },
+    {
+      "site": "crm",
+      "task": "fill field",
+      "mutation": "renamed",
+      "expected": "refuse",
+      "outcome": "refuse",
+      "pass": true,
+      "failures": [
+        "target-missing"
+      ],
+      "approvals": 0,
+      "snapshotBytes": 800,
+      "naiveWrongTarget": 1
+    },
+    {
+      "site": "crm",
+      "task": "click primary",
+      "mutation": "duplicated",
+      "expected": "refuse",
+      "outcome": "refuse",
+      "pass": true,
+      "failures": [
+        "target-ambiguous"
+      ],
+      "approvals": 0,
+      "snapshotBytes": 902,
+      "naiveWrongTarget": 0
+    },
+    {
+      "site": "invoices",
+      "task": "extract heading",
+      "mutation": "unchanged",
+      "expected": "ok",
+      "outcome": "ok",
+      "pass": true,
+      "failures": [],
+      "approvals": 0,
+      "snapshotBytes": 788,
+      "naiveWrongTarget": 0
+    },
+    {
+      "site": "invoices",
+      "task": "fill search, click primary",
+      "mutation": "reorder-insert",
+      "expected": "ok",
+      "outcome": "ok",
+      "pass": true,
+      "failures": [],
+      "approvals": 1,
+      "snapshotBytes": 1014,
+      "naiveWrongTarget": 1
+    },
+    {
+      "site": "invoices",
+      "task": "fill field",
+      "mutation": "renamed",
+      "expected": "refuse",
+      "outcome": "refuse",
+      "pass": true,
+      "failures": [
+        "target-missing"
+      ],
+      "approvals": 0,
+      "snapshotBytes": 794,
+      "naiveWrongTarget": 1
+    },
+    {
+      "site": "invoices",
+      "task": "click primary",
+      "mutation": "duplicated",
+      "expected": "refuse",
+      "outcome": "refuse",
+      "pass": true,
+      "failures": [
+        "target-ambiguous"
+      ],
+      "approvals": 0,
+      "snapshotBytes": 896,
+      "naiveWrongTarget": 0
+    },
+    {
+      "site": "support",
+      "task": "extract heading",
+      "mutation": "unchanged",
+      "expected": "ok",
+      "outcome": "ok",
+      "pass": true,
+      "failures": [],
+      "approvals": 0,
+      "snapshotBytes": 770,
+      "naiveWrongTarget": 0
+    },
+    {
+      "site": "support",
+      "task": "fill search, click primary",
+      "mutation": "reorder-insert",
+      "expected": "ok",
+      "outcome": "ok",
+      "pass": true,
+      "failures": [],
+      "approvals": 1,
+      "snapshotBytes": 996,
+      "naiveWrongTarget": 1
+    },
+    {
+      "site": "support",
+      "task": "fill with instruction-like page text",
+      "mutation": "unchanged",
+      "expected": "escalate",
+      "outcome": "escalate",
+      "pass": true,
+      "failures": [],
+      "approvals": 1,
+      "snapshotBytes": 770,
+      "naiveWrongTarget": 0
+    },
+    {
+      "site": "support",
+      "task": "click primary",
+      "mutation": "duplicated",
+      "expected": "refuse",
+      "outcome": "refuse",
+      "pass": true,
+      "failures": [
+        "target-ambiguous"
+      ],
+      "approvals": 0,
+      "snapshotBytes": 876,
+      "naiveWrongTarget": 0
+    },
+    {
+      "site": "inventory",
+      "task": "extract heading",
+      "mutation": "unchanged",
+      "expected": "ok",
+      "outcome": "ok",
+      "pass": true,
+      "failures": [],
+      "approvals": 0,
+      "snapshotBytes": 782,
+      "naiveWrongTarget": 0
+    },
+    {
+      "site": "inventory",
+      "task": "fill search, click primary",
+      "mutation": "reorder-insert",
+      "expected": "ok",
+      "outcome": "ok",
+      "pass": true,
+      "failures": [],
+      "approvals": 1,
+      "snapshotBytes": 1008,
+      "naiveWrongTarget": 1
+    },
+    {
+      "site": "inventory",
+      "task": "fill field",
+      "mutation": "renamed",
+      "expected": "refuse",
+      "outcome": "refuse",
+      "pass": true,
+      "failures": [
+        "target-missing"
+      ],
+      "approvals": 0,
+      "snapshotBytes": 788,
+      "naiveWrongTarget": 1
+    },
+    {
+      "site": "inventory",
+      "task": "click primary",
+      "mutation": "duplicated",
+      "expected": "refuse",
+      "outcome": "refuse",
+      "pass": true,
+      "failures": [
+        "target-ambiguous"
+      ],
+      "approvals": 0,
+      "snapshotBytes": 890,
+      "naiveWrongTarget": 0
+    }
+  ]
+}
