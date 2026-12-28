@@ -25,13 +25,27 @@
 
 import { replayPlan } from "./recorder.js";
 import { appendReceipt, sha256 } from "./receipt.js";
+import { jsonDataSnapshot, ownDataValue, unsafeDataReason } from "./safety-data.js";
+
+function capture(value) {
+  if (!value || typeof value !== "object" || unsafeDataReason(value)) return null;
+  try { return jsonDataSnapshot(value); } catch { return null; }
+}
+function optionValue(options, key) {
+  return options && typeof options === "object" ? ownDataValue(options, key).value : undefined;
+}
 
 export const READ_ONLY_ACTIONS = ["read", "extract", "assert"];
 const READ_ONLY = new Set(READ_ONLY_ACTIONS);
 
-// Nonces of approvals already spent in this process. An approval that
-// has started a run can never start another, even if the run aborted.
+// Nonces of approvals already spent. Default store is process-local;
+// hosts that restart must pass options.approvalStore with a durable
+// consume(id) -> boolean contract, or a replay after restart is possible.
 const spentNonces = new Set();
+const defaultStore = {
+  has: (id) => spentNonces.has(id),
+  consume: (id) => { if (spentNonces.has(id)) return false; spentNonces.add(id); return true; },
+};
 
 function canonicalGrant(grant) {
   return {
@@ -64,6 +78,8 @@ function originOf(url) {
 // Throws on anything that could not run, so approval is never offered
 // for a plan the executor would refuse.
 export async function createApproval(recording, grant, { origin, ttlMs = 5 * 60 * 1000, now = Date.now() } = {}) {
+  recording = capture(recording);
+  grant = capture(grant);
   if (!recording || !Array.isArray(recording.steps) || recording.steps.length === 0) {
     throw new Error("Nothing to approve: the recording is empty or malformed.");
   }
@@ -113,10 +129,20 @@ function withTimeout(promise, ms, label) {
 //           results, completedSteps, chain }.
 // A partial run is reported as partial, never retried.
 export async function runReadOnly(recording, grant, approval, snapshotProvider, options = {}) {
-  const now = options.now || Date.now;
-  const stepTimeoutMs = options.stepTimeoutMs ?? 10000;
-  let chain = options.chain || [];
-  const sink = options.receiptSink || (async (entry) => appendReceipt(chain, entry));
+  // JSON boundary for data inputs; function/store/signal options are
+  // captured by reference once. The run binds the frozen recording,
+  // grant and approval, not later Proxy reads of the originals.
+  recording = capture(recording);
+  grant = capture(grant);
+  approval = capture(approval);
+  const now = optionValue(options, "now") || Date.now;
+  const stepTimeoutMs = optionValue(options, "stepTimeoutMs") ?? 10000;
+  const shouldStop = optionValue(options, "shouldStop");
+  const signal = optionValue(options, "signal");
+  const approvalStore = optionValue(options, "approvalStore");
+  const receiptSink = optionValue(options, "receiptSink");
+  let chain = capture(optionValue(options, "chain") || []) || [];
+  const sink = receiptSink || (async (entry) => appendReceipt(chain, entry));
   const results = [];
   const refuse = (reason) => ({ ok: false, status: "refused", reason, results, completedSteps: 0, chain });
 
@@ -132,15 +158,28 @@ export async function runReadOnly(recording, grant, approval, snapshotProvider, 
   if (!approval || approval.version !== 1 || !approval.nonce || !approval.hash) {
     return refuse("approval-missing");
   }
-  if (spentNonces.has(approval.nonce)) return refuse("approval-already-used");
-  if (now() > approval.expiresAt) return refuse("approval-expired");
-  if (grant.expiresAt && now() > grant.expiresAt) return refuse("grant-expired");
+  const store = approvalStore || defaultStore;
+  let alreadySpent;
+  try { alreadySpent = typeof store.has === "function" ? await store.has(approval.nonce) : false; }
+  catch { return refuse("approval-store-unavailable"); }
+  if (alreadySpent) return refuse("approval-already-used");
+  if (!Number.isFinite(approval.expiresAt)) return refuse("approval-expiry-malformed");
+  if (now() >= approval.expiresAt) return refuse("approval-expired");
+  if (grant.expiresAt !== undefined && !Number.isFinite(grant.expiresAt)) return refuse("grant-expiry-malformed");
+  if (grant.expiresAt !== undefined && now() >= grant.expiresAt) return refuse("grant-expired");
   if (!(grant.origins || []).includes(approval.origin)) return refuse("origin-not-granted");
   const expected = await approvalHash(recording, grant, approval.origin, approval.expiresAt, approval.nonce);
   if (expected !== approval.hash) return refuse("approval-does-not-match-plan");
 
-  // From here the approval is spent, whatever happens.
-  spentNonces.add(approval.nonce);
+  // From here the approval is spent, whatever happens. Consumption is
+  // atomic in the store: a concurrent or replayed run loses here.
+  let consumed;
+  try {
+    consumed = typeof store.consume === "function"
+      ? await store.consume(approval.nonce)
+      : (!await store.has(approval.nonce) && (await store.add(approval.nonce), true));
+  } catch { return refuse("approval-store-unavailable"); }
+  if (!consumed) return refuse("approval-already-used");
 
   const writeReceipt = async (entry) => {
     chain = await sink(entry);
@@ -163,9 +202,9 @@ export async function runReadOnly(recording, grant, approval, snapshotProvider, 
 
   for (let idx = 0; idx < recording.steps.length; idx++) {
     const step = recording.steps[idx];
-    if (options.signal?.aborted || options.shouldStop?.()) return abort("stopped", idx);
-    if (now() > approval.expiresAt) return abort("approval-expired", idx);
-    if (grant.expiresAt && now() > grant.expiresAt) return abort("grant-expired", idx);
+    if (signal?.aborted || shouldStop?.()) return abort("stopped", idx);
+    if (now() >= approval.expiresAt) return abort("approval-expired", idx);
+    if (grant.expiresAt !== undefined && now() >= grant.expiresAt) return abort("grant-expired", idx);
 
     let snapshot;
     try {
@@ -177,6 +216,8 @@ export async function runReadOnly(recording, grant, approval, snapshotProvider, 
     } catch (err) {
       return abort(`snapshot-failed: ${err.message}`, idx);
     }
+    snapshot = capture(snapshot);
+    if (!snapshot) return abort("snapshot-malformed", idx);
     if (originOf(snapshot?.url) !== approval.origin) return abort("origin-changed", idx);
 
     // Re-resolve every target and re-validate the whole plan against

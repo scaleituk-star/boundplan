@@ -15,6 +15,13 @@
 // can never resolve, so it is refused at record time.
 
 import { validatePlan } from "./grant.js";
+import { jsonDataSnapshot, unsafeDataReason } from "./safety-data.js";
+
+function capture(value) {
+  if (!value || typeof value !== "object") return value;
+  if (unsafeDataReason(value)) return null;
+  try { return jsonDataSnapshot(value); } catch { return null; }
+}
 
 function normalise(value) {
   return String(value || "")
@@ -25,6 +32,7 @@ function normalise(value) {
 }
 
 export function semanticKey(item) {
+  item = capture(item);
   // JSON tuple, not a joined string, so a label containing the separator
   // can never collide with a different role/tag/label combination.
   return JSON.stringify([
@@ -44,6 +52,9 @@ function hasLabel(item) {
 // unique in the snapshot.
 export function recordPlan(snapshot, steps) {
   if (!Array.isArray(steps)) throw new TypeError("steps must be an array");
+  snapshot = capture(snapshot);
+  steps = capture(steps);
+  if (!Array.isArray(steps)) throw new TypeError("steps must be plain data");
   const items = snapshot?.items || [];
   const byId = new Map(items.map((i) => [i.id, i]));
   const keyCounts = new Map();
@@ -84,6 +95,9 @@ export function recordPlan(snapshot, steps) {
 // Malformed input fails closed: it never reports ok, and a missing grant
 // is a validation failure, not an exception and not a default grant.
 export function replayPlan(recording, snapshot, grant) {
+  recording = capture(recording);
+  snapshot = capture(snapshot);
+  grant = capture(grant);
   if (!recording || !Array.isArray(recording.steps)) {
     return {
       ok: false,

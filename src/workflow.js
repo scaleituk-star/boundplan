@@ -9,6 +9,12 @@
 
 import { recordPlan, replayPlan } from "./recorder.js";
 import { appendReceipt, verifyChain } from "./receipt.js";
+import { jsonDataSnapshot, unsafeDataReason } from "./safety-data.js";
+
+function capture(value) {
+  if (!value || typeof value !== "object" || unsafeDataReason(value)) return value;
+  try { return jsonDataSnapshot(value); } catch { return value; }
+}
 
 export const ACTIONS = ["read", "extract", "fill", "click", "navigate", "wait", "assert"];
 const TARGET_ACTIONS = new Set(["read", "extract", "fill", "click", "assert"]);
@@ -27,6 +33,7 @@ export function defaultGrant(origin = "", now = Date.now()) {
 // Build a grant from side-panel inputs. Fails closed: bad input throws
 // with a plain message instead of producing a wider grant.
 export function grantFromInputs({ actions, originsText = "", maxSteps, expiryMinutes }, now = Date.now()) {
+  actions = capture(actions);
   const chosen = [...new Set(actions || [])].filter((a) => ACTIONS.includes(a));
   if (chosen.length === 0) throw new Error("Choose at least one allowed action.");
   const origins = String(originsText)
@@ -66,6 +73,8 @@ export function grantFromInputs({ actions, originsText = "", maxSteps, expiryMin
 // other non-fillable targets are refused outright.
 export function addDraftStep(draft, snapshot, { action, targetId, value, url } = {}) {
   if (!Array.isArray(draft)) throw new TypeError("draft must be an array");
+  draft = capture(draft);
+  snapshot = capture(snapshot);
   if (!ACTIONS.includes(action)) throw new Error(`Unknown action: ${action}`);
   const step = { action };
   if (TARGET_ACTIONS.has(action)) {
@@ -118,6 +127,8 @@ function targetLabel(step, snapshot) {
 // Plain-English line for one validated step. Fill values are never
 // shown back: only that a value is present and how long it is.
 export function describeStep(step, snapshot) {
+  step = capture(step);
+  snapshot = capture(snapshot);
   const where = step.targetId ? ` ${targetLabel(step, snapshot)}` : "";
   let line;
   switch (step.action) {
@@ -158,6 +169,8 @@ export function describeStep(step, snapshot) {
 // grant validator passed. A blocked or partial plan can never be
 // approved from here.
 export function approvalSummary(check, snapshot) {
+  check = capture(check);
+  snapshot = capture(snapshot);
   const failures = check?.failures || [];
   const errors = check?.validation?.errors || [];
   const steps = check?.validation?.steps || [];
@@ -195,6 +208,8 @@ export function approvalSummary(check, snapshot) {
 // Receipt entries must never carry fill values or page text. Steps are
 // reduced to action, target identity and value length before hashing.
 export function sanitiseStepsForReceipt(steps, snapshot) {
+  steps = capture(steps);
+  snapshot = capture(snapshot);
   return (steps || []).map((s) => ({
     action: s.action,
     ...(s.targetId ? { target: targetLabel(s, snapshot) } : {}),
@@ -206,6 +221,7 @@ export function sanitiseStepsForReceipt(steps, snapshot) {
 }
 
 export async function receiptEvent(chain, event, detail = {}) {
+  detail = capture(detail);
   const { steps, snapshot, ...rest } = detail;
   return appendReceipt(chain || [], {
     event,
@@ -219,6 +235,7 @@ export { verifyChain };
 // Masked copy of a recording for display. The stored recording keeps
 // its values for replay; what is shown on screen does not.
 export function maskRecording(recording) {
+  recording = capture(recording);
   if (!recording || !Array.isArray(recording.steps)) return recording;
   return {
     ...recording,
