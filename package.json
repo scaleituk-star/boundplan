@@ -1,0 +1,11 @@
+{
+  "name": "boundplan-skeleton",
+  "version": "0.1.0",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "test": "node --test tests/*.test.mjs",
+    "scan": "node scripts-secret-scan.mjs",
+    "demo": "node demo/demo.mjs"
+  }
+}
