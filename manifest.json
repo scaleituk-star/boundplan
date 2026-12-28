@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "BoundPlan (working title)",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Bounded local browser workflows. Approval before consequential actions, receipt for every run.",
   "permissions": [
     "activeTab",
