@@ -6,6 +6,8 @@
   "scripts": {
     "test": "node --test tests/*.test.mjs",
     "scan": "node scripts-secret-scan.mjs",
-    "demo": "node demo/demo.mjs"
+    "demo": "node demo/demo.mjs",
+    "evals": "node evals/run-evals.mjs",
+    "demo:receipts": "node demo/receipts-demo.mjs"
   }
 }

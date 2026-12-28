@@ -45,9 +45,11 @@ This is an early skeleton, not a finished product.
   panel: that wiring waits for the Chrome load test below, so
   approving in the panel still runs nothing.
 - **Hash-chained receipt.** Each entry links to the previous entry's
-  hash, so edits and reordering are detectable offline. A receipt
-  proves the record was not altered after capture. It does not prove
-  the steps were correct.
+  hash, so edits, reordering and middle deletions are detectable
+  offline. Tail truncation is not detectable from the chain alone: hold
+  the head commitment separately and verify against it, or completeness
+  is unverified. A receipt proves the record was not altered after
+  capture. It does not prove the steps were correct.
 - **Zero network calls in the source**, enforced by a test that fails if
   a fetch, XMLHttpRequest or WebSocket appears in `src/`.
 
@@ -94,6 +96,28 @@ These fixtures are small, local and synthetic. The numbers are not
 real-world accuracy and must not be quoted as such. No model was run:
 this is the baseline any future model has to beat on changed-layout
 repair or task setup time, on these same fixtures, or it does not ship.
+
+## Agent action receipts
+
+The same gate, harness-agnostic. Any agent runtime can check a consequential
+action (pay, send, delete, submit, MCP tool call) against a capability grant
+before it runs: instruction-like text from a page, a tool description or a
+skill escalates to a person, approval binds by hash to the exact action and
+is consumed once in an approval store (supply a durable store across
+restarts; the default is process-local), and every decision is written to a hash-chained receipt with
+secrets redacted. Inputs are captured once as frozen JSON snapshots, so
+a Proxy that changes fields on later reads cannot widen a verdict for
+the captured action; hosts must execute the snapshot they checked, not
+re-read the original object. Surfaces: `src/action-receipts.js`, MCP tools in
+`src/mcp-tools.js`, an agent skill in `skill/boundplan-action-gate/`, and
+synthetic injection evals in `evals/`.
+
+    node demo/receipts-demo.mjs
+    node evals/run-evals.mjs
+
+Method, present-day benchmark and limits:
+[docs/AGENT-ACTION-RECEIPTS.md](docs/AGENT-ACTION-RECEIPTS.md). The eval
+fixtures are synthetic; they are not a real-world detection rate.
 
 ## Demo
 
