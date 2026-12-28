@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>BoundPlan</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 12px; line-height: 1.45; }
+  h1 { font-size: 18px; margin: 0 0 4px; }
+  h2 { font-size: 14px; margin: 18px 0 6px; }
+  p, li, label { font-size: 13px; }
+  button { margin: 4px 4px 4px 0; padding: 6px 10px; }
+  button:disabled { opacity: 0.5; }
+  select, input[type="text"], input[type="number"] { width: 100%; margin: 2px 0 8px; padding: 5px; box-sizing: border-box; }
+  pre { background: #f4f4f5; padding: 8px; overflow: auto; font-size: 11px; max-height: 260px; }
+  .warn { background: #fff7ed; border: 1px solid #fdba74; padding: 8px; }
+  .ok { background: #f0fdf4; border: 1px solid #86efac; padding: 8px; }
+  .bad { background: #fef2f2; border: 1px solid #fca5a5; padding: 8px; }
+  fieldset { border: 1px solid #d4d4d8; margin: 8px 0; }
+  fieldset label { display: inline-block; margin-right: 10px; }
+</style>
+</head>
+<body>
+<h1>BoundPlan</h1>
+<p>Bounded local workflows. Read-only by default. Approval before consequential actions.
+Nothing here clicks, fills or navigates for you yet: this panel records a plan, checks it
+against your grant, asks for approval in plain English, and keeps a receipt.</p>
+
+<h2>1. Snapshot the current tab</h2>
+<button id="snap" type="button">Take semantic snapshot</button>
+<p id="snap-status" role="status"></p>
+<pre id="out" aria-label="Snapshot"></pre>
+
+<h2>2. Build a plan</h2>
+<label for="action">Action</label>
+<select id="action">
+  <option value="read">read</option>
+  <option value="extract">extract</option>
+  <option value="fill">fill</option>
+  <option value="click">click</option>
+  <option value="navigate">navigate</option>
+  <option value="wait">wait</option>
+  <option value="assert">assert</option>
+</select>
+<label for="target">Target (from the snapshot)</label>
+<select id="target"></select>
+<label for="value">Fill value (saved locally in the recording; never type a password or secret)</label>
+<input id="value" type="text" autocomplete="off">
+<label for="url">Navigate address</label>
+<input id="url" type="text" autocomplete="off" placeholder="https://example.com/">
+<button id="add-step" type="button">Add step</button>
+<button id="clear-draft" type="button">Clear steps</button>
+<ol id="draft"></ol>
+<button id="record" type="button">Record plan</button>
+<p id="record-status" role="status"></p>
+<pre id="recording" aria-label="Recording, values masked"></pre>
+
+<h2>3. Grant and check</h2>
+<fieldset>
+  <legend>Allowed actions</legend>
+  <label><input type="checkbox" class="grant-action" value="read" checked> read</label>
+  <label><input type="checkbox" class="grant-action" value="extract" checked> extract</label>
+  <label><input type="checkbox" class="grant-action" value="fill"> fill</label>
+  <label><input type="checkbox" class="grant-action" value="click"> click</label>
+  <label><input type="checkbox" class="grant-action" value="navigate"> navigate</label>
+  <label><input type="checkbox" class="grant-action" value="wait"> wait</label>
+  <label><input type="checkbox" class="grant-action" value="assert"> assert</label>
+</fieldset>
+<label for="origins">Allowed sites (space separated)</label>
+<input id="origins" type="text" autocomplete="off" placeholder="https://example.com">
+<label for="max-steps">Step cap</label>
+<input id="max-steps" type="number" value="20" min="1" max="100">
+<label for="expiry">Grant expires in (minutes)</label>
+<input id="expiry" type="number" value="15" min="1" max="1440">
+<button id="check" type="button">Check recording on current page</button>
+<div id="approval" aria-live="polite"></div>
+<button id="approve" type="button" disabled>Approve checked plan</button>
+<button id="reject" type="button" disabled>Reject</button>
+<p id="approval-status" role="status"></p>
+
+<h2>4. Receipt</h2>
+<p>Every record, check and approval decision is added to a hash-chained receipt stored
+locally. Fill values are never written into it.</p>
+<button id="verify-receipt" type="button">Verify receipt</button>
+<button id="export-receipt" type="button">Export receipt JSON</button>
+<button id="clear-receipt" type="button">Clear receipt</button>
+<p id="receipt-status" role="status"></p>
+<pre id="receipt" aria-label="Receipt"></pre>
+
+<script type="module" src="sidepanel.js"></script>
+</body>
+</html>
