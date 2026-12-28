@@ -1,6 +1,6 @@
 # Deterministic recorder benchmark: results
 
-Run locally on 23 Dec 2026. Reproduce with:
+Run locally on 28 Dec 2026. Reproduce with:
 
     node benchmark/recorder-benchmark.mjs
 
@@ -31,8 +31,20 @@ fixtures, or it does not ship.
   the wrong element in 10 steps after layout changes, silently. The
   semantic recorder acted on the wrong element in 0 steps: it either
   resolved the recorded target or refused.
-- Mean snapshot size: 863 bytes. Mean time per task: about 0.017 ms over
-  200 iterations. Two full runs produced identical results.
+- Mean snapshot size: 863 bytes.
+- Timing, 2026-12-28 run: mean 0.0346 ms per task,
+  median full 20-task iteration 0.5146 ms, p95 1.913 ms,
+  min 0.4617 ms, max 4.3975 ms, over
+  200 timed iterations after 20 untimed warmup
+  iterations. Method: `performance.now()` around each full iteration.
+  Environment: Node v24.22.1, linux x64,
+  AMD EPYC 9D25 126-Core Processor (4 CPUs visible).
+  Single machine, single run: these timings are a local sanity check, not a
+  cross-machine or cross-tool comparison, and they move between runs.
+- Fixture source: synthetic fixtures authored in `recorder-benchmark.mjs`
+  itself. No external dataset, no network, no real pages.
+  Fixture SHA-256: `86bb1a0fcdb93825f54439cd440fc353e20958093f996ddeb2b5bcff3a76e1de`.
+- Two full runs produced identical task outcomes (timings excluded).
 
 ## Honest limits
 

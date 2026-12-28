@@ -16,6 +16,7 @@ import { buildSnapshot } from "../src/semantic.js";
 import { recordPlan, replayPlan, semanticKey } from "../src/recorder.js";
 import { createHash } from "node:crypto";
 import fs from "node:fs";
+import os from "node:os";
 
 const SITES = {
   orders: [
@@ -151,10 +152,18 @@ function runOnce(tasks) {
 
 const tasks = buildTasks();
 const ITERATIONS = 200;
-const started = performance.now();
+const WARMUP = 20;
+for (let i = 0; i < WARMUP; i += 1) runOnce(tasks); // JIT warmup, untimed
+const iterationMs = [];
 let results;
-for (let i = 0; i < ITERATIONS; i += 1) results = runOnce(tasks);
-const elapsedMs = performance.now() - started;
+for (let i = 0; i < ITERATIONS; i += 1) {
+  const t0 = performance.now();
+  results = runOnce(tasks);
+  iterationMs.push(performance.now() - t0);
+}
+const sorted = [...iterationMs].sort((a, b) => a - b);
+const pct = (q) => sorted[Math.min(sorted.length - 1, Math.floor(q * sorted.length))];
+const elapsedMs = iterationMs.reduce((a, b) => a + b, 0);
 
 // Determinism: a second full run must produce identical results.
 const again = runOnce(tasks);
@@ -171,7 +180,18 @@ const summary = {
   naiveWrongTargetSteps: results.reduce((n, r) => n + r.naiveWrongTarget, 0),
   meanSnapshotBytes: Math.round(results.reduce((n, r) => n + r.snapshotBytes, 0) / results.length),
   iterations: ITERATIONS,
+  warmupIterations: WARMUP,
   meanTaskMs: Number((elapsedMs / (ITERATIONS * results.length)).toFixed(4)),
+  medianIterationMs: Number(pct(0.5).toFixed(4)),
+  p95IterationMs: Number(pct(0.95).toFixed(4)),
+  minIterationMs: Number(sorted[0].toFixed(4)),
+  maxIterationMs: Number(sorted[sorted.length - 1].toFixed(4)),
+  timingMethod: "performance.now() around each full 20-task iteration, 20 untimed warmup iterations first; single machine, single run, not a cross-machine comparison",
+  environment: { node: process.version, platform: process.platform, arch: process.arch,
+    cpu: os.cpus()[0]?.model ?? "unknown", cpuCount: os.cpus().length },
+  fixtureSource: "synthetic fixtures authored in this file (SITES/TEMPLATES); no external dataset, no network, no real pages",
+  fixtureSha256: createHash("sha256").update(JSON.stringify({ SITES, TEMPLATES })).digest("hex"),
+  generatedAt: new Date().toISOString(),
   deterministic,
   modelArm: "not run: no model bundled in this skeleton",
 };
