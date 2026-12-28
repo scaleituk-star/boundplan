@@ -1,0 +1,1 @@
+[{"tag":"h1","label":"Orders"},{"tag":"input","type":"text","label":"Search orders"},{"tag":"input","type":"password","label":"Password"},{"tag":"button","label":"Export CSV"},{"tag":"a","label":"Help","href":"https://example.com/help"},{"tag":"p","label":"Contact ops@example.com or 4111 1111 1111 1111","visible":true},{"tag":"button","label":"Hidden","visible":false}]
